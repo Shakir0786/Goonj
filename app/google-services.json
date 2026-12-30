@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "411006691002",
+    "project_id": "goonj-4ea8c",
+    "storage_bucket": "goonj-4ea8c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:411006691002:android:267cf7509b5cc2eb818483",
+        "android_client_info": {
+          "package_name": "com.goonj.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAesakLBdAsp70_U41aFm0qYVeAbq7FnQY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
