@@ -1,0 +1,168 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[A-Za-z0-9_\\-]+$');
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalInt(data, key) {
+      return !(key in data) || data[key] == null || data[key] is int;
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['userId', 'displayName', 'userHandle', 'droppedCount', 'blockedCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'displayName', 'userHandle', 'email', 'photoUrl', 'droppedCount', 'blockedCount', 'createdAt', 'updatedAt'])
+        && data.userId == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.userHandle is string && data.userHandle.size() >= 2 && data.userHandle.size() <= 40
+        && isOptionalString(data, 'email', 160)
+        && isOptionalString(data, 'photoUrl', 500)
+        && data.droppedCount is int && data.droppedCount >= 0
+        && data.blockedCount is int && data.blockedCount >= 0
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidVoicePin(data, userId, pinId) {
+      return data.keys().hasAll([
+          'pinId', 'userId', 'title', 'authorHandle', 'categoryName',
+          'latitude', 'longitude', 'durationSec', 'couponClaimed',
+          'likesCount', 'moderationStatus', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'pinId', 'userId', 'title', 'transcriptHint', 'authorHandle', 'categoryName',
+          'latitude', 'longitude', 'durationSec', 'waveformCsv',
+          'couponCode', 'couponDescription', 'couponClaimed', 'likesCount',
+          'moderationStatus', 'moderationReason', 'localAudioPath',
+          'expiresAtMs', 'createdAt', 'updatedAt'
+        ])
+        && data.pinId == pinId
+        && data.userId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && isOptionalString(data, 'transcriptHint', 300)
+        && data.authorHandle is string && data.authorHandle.size() >= 2 && data.authorHandle.size() <= 40
+        && data.categoryName in ['STORY', 'LOCAL_ALERT', 'HIDDEN_OFFER', 'MUSIC', 'SECRET']
+        && data.latitude is number && data.latitude >= -90 && data.latitude <= 90
+        && data.longitude is number && data.longitude >= -180 && data.longitude <= 180
+        && data.durationSec is int && data.durationSec >= 1 && data.durationSec <= 60
+        && isOptionalString(data, 'waveformCsv', 1000)
+        && isOptionalString(data, 'couponCode', 32)
+        && isOptionalString(data, 'couponDescription', 120)
+        && data.couponClaimed is bool
+        && data.likesCount is int && data.likesCount >= 0
+        && data.moderationStatus in ['APPROVED', 'BLOCKED', 'PENDING']
+        && isOptionalString(data, 'moderationReason', 240)
+        && isOptionalString(data, 'localAudioPath', 500)
+        && isOptionalInt(data, 'expiresAtMs')
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidVoiceReply(data, userId, replyId) {
+      return data.keys().hasAll([
+          'replyId', 'pinId', 'userId', 'authorHandle',
+          'durationSec', 'moderationStatus', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'replyId', 'pinId', 'userId', 'authorHandle', 'noteSummary',
+          'durationSec', 'waveformCsv', 'moderationStatus', 'localAudioPath', 'createdAt'
+        ])
+        && data.replyId == replyId
+        && isValidId(data.pinId)
+        && data.userId == userId
+        && data.authorHandle is string && data.authorHandle.size() >= 2 && data.authorHandle.size() <= 40
+        && isOptionalString(data, 'noteSummary', 200)
+        && data.durationSec is int && data.durationSec >= 1 && data.durationSec <= 30
+        && isOptionalString(data, 'waveformCsv', 1000)
+        && data.moderationStatus in ['APPROVED', 'BLOCKED', 'PENDING']
+        && isOptionalString(data, 'localAudioPath', 500)
+        && data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidModerationLog(data, userId, logId) {
+      return data.keys().hasAll([
+          'logId', 'userId', 'contentType', 'category',
+          'severity', 'reasonHi', 'localAudioDeleted', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'logId', 'userId', 'contentType', 'category',
+          'severity', 'reasonHi', 'flaggedExcerpt', 'localAudioDeleted', 'createdAt'
+        ])
+        && data.logId == logId
+        && data.userId == userId
+        && data.contentType in ['VOICE_PIN', 'VOICE_REPLY']
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 64
+        && data.severity in ['LOW', 'MEDIUM', 'HIGH']
+        && data.reasonHi is string && data.reasonHi.size() >= 1 && data.reasonHi.size() <= 300
+        && isOptionalString(data, 'flaggedExcerpt', 200)
+        && data.localAudioDeleted is bool
+        && data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUser(request.resource.data, userId);
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUser(request.resource.data, userId)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'displayName', 'userHandle', 'photoUrl', 'droppedCount', 'blockedCount', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /voice_pins/{pinId} {
+        allow get, list: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(pinId)
+          && isValidVoicePin(request.resource.data, userId, pinId);
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(pinId)
+          && isValidVoicePin(request.resource.data, userId, pinId)
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.pinId == resource.data.pinId
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'title', 'transcriptHint', 'couponClaimed', 'likesCount',
+            'moderationStatus', 'moderationReason', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(pinId);
+      }
+
+      match /voice_replies/{replyId} {
+        allow get, list: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(replyId)
+          && isValidVoiceReply(request.resource.data, userId, replyId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(replyId);
+      }
+
+      match /moderation_logs/{logId} {
+        allow get, list: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(logId)
+          && isValidModerationLog(request.resource.data, userId, logId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(logId);
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Goonj",
+  "description": "Location-locked voice note, local radar, and audio social discovery app with interactive dark radar map, real voice recording, voice chains, demo walk mode, and local hidden offers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

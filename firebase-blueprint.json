@@ -1,0 +1,102 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Goonj user profile and summary statistics",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "userHandle": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "droppedCount": { "type": "integer", "minimum": 0 },
+        "blockedCount": { "type": "integer", "minimum": 0 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "userHandle", "droppedCount", "blockedCount", "createdAt", "updatedAt"]
+    },
+    "VoicePinRecord": {
+      "title": "VoicePinRecord",
+      "description": "User-authored location-locked voice note synced to Firestore",
+      "type": "object",
+      "properties": {
+        "pinId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "transcriptHint": { "type": "string", "maxLength": 300 },
+        "authorHandle": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "categoryName": { "type": "string", "enum": ["STORY", "LOCAL_ALERT", "HIDDEN_OFFER", "MUSIC", "SECRET"] },
+        "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+        "longitude": { "type": "number", "minimum": -180, "maximum": 180 },
+        "durationSec": { "type": "integer", "minimum": 1, "maximum": 60 },
+        "waveformCsv": { "type": "string", "maxLength": 1000 },
+        "couponCode": { "type": "string", "maxLength": 32 },
+        "couponDescription": { "type": "string", "maxLength": 120 },
+        "couponClaimed": { "type": "boolean" },
+        "likesCount": { "type": "integer", "minimum": 0 },
+        "moderationStatus": { "type": "string", "enum": ["APPROVED", "BLOCKED", "PENDING"] },
+        "moderationReason": { "type": "string", "maxLength": 240 },
+        "localAudioPath": { "type": "string", "maxLength": 500 },
+        "expiresAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pinId", "userId", "title", "authorHandle", "categoryName", "latitude", "longitude", "durationSec", "couponClaimed", "likesCount", "moderationStatus", "createdAt", "updatedAt"]
+    },
+    "VoiceReplyRecord": {
+      "title": "VoiceReplyRecord",
+      "description": "User-authored voice reply belonging to a Goonj voice chain",
+      "type": "object",
+      "properties": {
+        "replyId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "pinId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorHandle": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "noteSummary": { "type": "string", "maxLength": 200 },
+        "durationSec": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "waveformCsv": { "type": "string", "maxLength": 1000 },
+        "moderationStatus": { "type": "string", "enum": ["APPROVED", "BLOCKED", "PENDING"] },
+        "localAudioPath": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["replyId", "pinId", "userId", "authorHandle", "durationSec", "moderationStatus", "createdAt"]
+    },
+    "ModerationLogRecord": {
+      "title": "ModerationLogRecord",
+      "description": "Automated AI moderation audit entry for flagged or blocked content",
+      "type": "object",
+      "properties": {
+        "logId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "contentType": { "type": "string", "enum": ["VOICE_PIN", "VOICE_REPLY"] },
+        "category": { "type": "string", "maxLength": 64 },
+        "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "reasonHi": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "flaggedExcerpt": { "type": "string", "maxLength": 200 },
+        "localAudioDeleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["logId", "userId", "contentType", "category", "severity", "reasonHi", "localAudioDeleted", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Signed-in user profile document"
+    },
+    "/users/{userId}/voice_pins/{pinId}": {
+      "schema": { "$ref": "#/entities/VoicePinRecord" },
+      "description": "User's synced voice notes"
+    },
+    "/users/{userId}/voice_replies/{replyId}": {
+      "schema": { "$ref": "#/entities/VoiceReplyRecord" },
+      "description": "User's synced voice chain replies"
+    },
+    "/users/{userId}/moderation_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ModerationLogRecord" },
+      "description": "Blocked/flagged AI moderation audit logs"
+    }
+  }
+}
